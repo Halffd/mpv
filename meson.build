@@ -1,6 +1,7 @@
 project('mpv',
         'c',
         license: ['GPL2+', 'LGPL2.1+'],
+        license_files: ['LICENSE.GPL', 'LICENSE.LGPL', 'Copyright'],
         version: files('./MPV_VERSION'),
         meson_version: '>=1.3.0',
         default_options: [
@@ -26,7 +27,7 @@ libavutil = dependency('libavutil', version: '>= 58.29.100')
 libswresample = dependency('libswresample', version: '>= 4.12.100')
 libswscale = dependency('libswscale', version: '>= 7.5.100')
 
-libplacebo = dependency('libplacebo', version: '>=6.338.2',
+libplacebo = dependency('libplacebo', version: '>=7.360.1',
                 default_options: ['default_library=static', 'demos=false'])
 
 libass = dependency('libass', version: '>= 0.12.2')
@@ -64,6 +65,7 @@ sources = files(
     'audio/filter/af_drop.c',
     'audio/filter/af_format.c',
     'audio/filter/af_lavcac3enc.c',
+    'audio/filter/af_lavfi_tempo.c',
     'audio/filter/af_scaletempo.c',
     'audio/filter/af_scaletempo2.c',
     'audio/filter/af_scaletempo2_internals.c',
@@ -105,6 +107,7 @@ sources = files(
     'demux/demux_playlist.c',
     'demux/demux_raw.c',
     'demux/demux_timeline.c',
+    'demux/dovi_split.c',
     'demux/ebml.c',
     'demux/packet.c',
     'demux/packet_pool.c',
@@ -116,6 +119,7 @@ sources = files(
     'filters/f_auto_filters.c',
     'filters/f_decoder_wrapper.c',
     'filters/f_demux_in.c',
+    'filters/f_enhancement_pair.c',
     'filters/f_hwtransfer.c',
     'filters/f_lavfi.c',
     'filters/f_output_chain.c',
@@ -128,6 +132,7 @@ sources = files(
 
     ## Input
     'input/cmd.c',
+    'input/dnd.c',
     'input/event.c',
     'input/input.c',
     'input/ipc.c',
@@ -138,6 +143,7 @@ sources = files(
     'misc/charset_conv.c',
     'misc/codepoint_width.c',
     'misc/dispatch.c',
+    'misc/hash.c',
     'misc/io_utils.c',
     'misc/json.c',
     'misc/language.c',
@@ -181,6 +187,7 @@ sources = files(
 
     ## Streams
     'stream/cookies.c',
+    'stream/network.c',
     'stream/stream.c',
     'stream/stream_avdevice.c',
     'stream/stream_cb.c',
@@ -193,6 +200,8 @@ sources = files(
     'stream/stream_mpv.c',
     'stream/stream_null.c',
     'stream/stream_slice.c',
+    'stream/stream_bstr.c',
+    'stream/stream_env.c',
 
     ## Subtitles
     'sub/ass_mp.c',
@@ -203,6 +212,7 @@ sources = files(
     'sub/lavc_conv.c',
     'sub/osd.c',
     'sub/osd_libass.c',
+    'sub/packer.c',
     'sub/sd_ass.c',
     'sub/sd_lavc.c',
 
@@ -355,6 +365,13 @@ if features['libdl']
     dependencies += libdl
 endif
 
+subrandr = dependency('subrandr', version: '>= 1.1.0', required: get_option('subrandr'))
+features += {'subrandr': subrandr.found()}
+if features['subrandr']
+    sources += files('demux/demux_sbr.c', 'sub/sd_sbr.c')
+    dependencies += subrandr
+endif
+
 # C11 atomics are mandatory but linking to the library is not always required.
 dependencies += cc.find_library('atomic', required: false)
 
@@ -453,6 +470,8 @@ features += {'ppoll': cc.has_function('ppoll', args: '-D_GNU_SOURCE',
                                       prefix: '#include <poll.h>')}
 features += {'memrchr': cc.has_function('memrchr', args: '-D_GNU_SOURCE',
                                         prefix: '#include <string.h>')}
+features += {'clone': cc.has_header_symbol('sched.h', 'clone', args: '-D_GNU_SOURCE')}
+features += {'rfork': cc.has_header_symbol('unistd.h', 'rfork_thread')}
 
 optical_devices = {
     'windows': 'D:',
@@ -609,6 +628,14 @@ if darwin
     subdir(join_paths('TOOLS', 'osxbundle'))
 endif
 
+libcurl = dependency('libcurl', version: '>= 7.88.0', required: get_option('libcurl'))
+features += {'libcurl': libcurl.found()}
+if features['libcurl']
+    dependencies += [libcurl]
+    sources += files('demux/avio_crypto.c',
+                     'stream/stream_curl.c')
+endif
+
 cdda_opt = get_option('cdda').require(
     get_option('gpl'),
     error_message: 'the build is not GPL!',
@@ -761,12 +788,13 @@ if features['uchardet']
     dependencies += uchardet
 endif
 
-vapoursynth = dependency('vapoursynth', version: '>= 56', required: get_option('vapoursynth'))
-vapoursynth_script = dependency('vapoursynth-script', version: '>= 56',
-                                required: get_option('vapoursynth'))
-features += {'vapoursynth': vapoursynth.found() and vapoursynth_script.found()}
+vapoursynth = dependency('vapoursynth-script', version: '>= 56', required: false)
+if not vapoursynth.found()
+    vapoursynth = dependency('vapoursynth', version: '>= 56', required: get_option('vapoursynth'))
+endif
+features += {'vapoursynth': vapoursynth.found()}
 if features['vapoursynth']
-    dependencies += [vapoursynth, vapoursynth_script]
+    dependencies += vapoursynth.partial_dependency(compile_args: true, includes: true)
     sources += files('video/filter/vf_vapoursynth.c')
 endif
 
@@ -954,7 +982,7 @@ if features['direct3d']
     sources += files('video/out/vo_direct3d.c')
 endif
 
-drm = dependency('libdrm', version: '>= 2.4.105', required: get_option('drm'))
+drm = dependency('libdrm', version: '>= 2.4.114', required: get_option('drm'))
 libdisplay_info = dependency('libdisplay-info', version: '>= 0.1.1', required: get_option('drm'))
 features += {'drm': drm.found() and libdisplay_info.found() and
              (features['vt.h'] or features['consio.h'] or features['wsdisplay-usl-io.h'])}
@@ -1033,14 +1061,14 @@ if features['d3d11']
 endif
 
 wayland = {
-    'deps': [dependency('wayland-client', version: '>= 1.21.0', required: get_option('wayland')),
-             dependency('wayland-cursor', version: '>= 1.21.0', required: get_option('wayland')),
-             dependency('wayland-protocols', version: '>= 1.31', required: get_option('wayland')),
+    'deps': [dependency('wayland-client', version: '>= 1.23.0', required: get_option('wayland')),
+             dependency('wayland-cursor', version: '>= 1.23.0', required: get_option('wayland')),
+             dependency('wayland-protocols', version: '>= 1.38', required: get_option('wayland')),
              dependency('xkbcommon', version: '>= 0.3.0', required: get_option('wayland'))],
     'header': cc.has_header('linux/input-event-codes.h', required: get_option('wayland'),
                             # Pass CFLAGS from a related package as a hint for non-Linux
                             dependencies: dependency('wayland-client', required: get_option('wayland'))),
-    'scanner': find_program('wayland-scanner', required: get_option('wayland')),
+    'scanner': find_program('wayland-scanner', version: '>= 1.23.0', required: get_option('wayland')),
 }
 wayland_deps = true
 foreach dep: wayland['deps']
@@ -1394,6 +1422,13 @@ if features['d3d-hwaccel']
                      'video/filter/vf_d3d11vpp.c')
 endif
 
+amf = cc.has_header('AMF/core/Factory.h', required:
+    get_option('amf').require(features['d3d-hwaccel']))
+features += {'amf': amf}
+if features['amf']
+    sources += files('video/filter/vf_amf.c')
+endif
+
 if features['d3d-hwaccel'] and features['egl-angle']
     sources += files('video/out/opengl/hwdec_d3d11egl.c')
 endif
@@ -1680,6 +1715,7 @@ if rst2man.found()
           '@INPUT@', '@OUTPUT@'],
         depfile: 'mpv.1.dep',
         install: true,
+        install_tag: 'man',
         install_dir: join_paths(mandir, 'man1')
     )
 endif
@@ -1696,6 +1732,7 @@ if rst2html.found()
           '@INPUT@', '@OUTPUT@'],
         depfile: 'mpv.html.dep',
         install: true,
+        install_tag: 'doc',
         install_dir: join_paths(datadir, 'doc', 'mpv')
     )
 endif
@@ -1714,6 +1751,7 @@ if rst2pdf.found()
             '@INPUT@', '-o', '@OUTPUT@'],
         depfile: 'mpv.pdf.dep',
         install: true,
+        install_tag: 'doc',
         install_dir: join_paths(datadir, 'doc', 'mpv')
     )
 endif
@@ -1721,7 +1759,7 @@ endif
 
 # Set config.h
 conf_data = configuration_data()
-conf_data.set_quoted('CONFIGURATION', meson.build_options())
+conf_data.set_quoted('CONFIGURATION', meson.build_options().strip().replace('\\', '\\\\'))
 conf_data.set_quoted('DEFAULT_OPTICAL_DEVICE', optical_device)
 
 # Loop over all features in the build, create a define and add them to config.h
@@ -1768,11 +1806,7 @@ if win32
     # Hence, these includes are needed.
     res_includes = [source_root, build_root]
 
-    resources = ['etc/mpv-icon-8bit-16x16.png',
-                 'etc/mpv-icon-8bit-32x32.png',
-                 'etc/mpv-icon-8bit-64x64.png',
-                 'etc/mpv-icon-8bit-128x128.png',
-                 'etc/mpv-icon.ico',
+    resources = ['etc/mpv-icon.ico',
                  'osdep/mpv.exe.manifest']
 
     sources += windows.compile_resources('osdep/mpv.rc', args: res_flags, depend_files: resources,
@@ -1814,28 +1848,30 @@ if get_option('cplayer')
     conf_files = ['etc/mpv.conf', 'etc/encoding-profiles.conf', 'etc/input.conf',
                   'etc/mplayer-input.conf', 'etc/restore-old-bindings.conf',
                   'etc/restore-osc-bindings.conf']
-    install_data(conf_files, install_dir: join_paths(datadir, 'doc', 'mpv'))
+    install_data(conf_files, install_tag: 'doc', install_dir: join_paths(datadir, 'doc', 'mpv'))
 
     bash_install_dir = join_paths(datadir, 'bash-completion', 'completions')
-    install_data('etc/mpv.bash-completion', install_dir: bash_install_dir, rename: 'mpv')
+    install_data('etc/mpv.bash-completion', install_tag: 'bash', install_dir: bash_install_dir, rename: 'mpv')
 
     zsh_install_dir = join_paths(datadir, 'zsh', 'site-functions')
-    install_data('etc/_mpv.zsh', install_dir: zsh_install_dir, rename: '_mpv')
+    install_data('etc/_mpv.zsh', install_tag: 'zsh', install_dir: zsh_install_dir, rename: '_mpv')
 
     fish_install_dir = join_paths(datadir, 'fish', 'vendor_completions.d')
-    install_data('etc/mpv.fish', install_dir: fish_install_dir, rename: 'mpv.fish')
+    install_data('etc/mpv.fish', install_tag: 'fish', install_dir: fish_install_dir, rename: 'mpv.fish')
 
-    install_data('etc/mpv.metainfo.xml', install_dir: join_paths(datadir, 'metainfo'))
+    install_data('etc/mpv.metainfo.xml', install_tag: 'xdg', install_dir: join_paths(datadir, 'metainfo'))
 
     foreach size: ['16x16', '32x32', '64x64', '128x128']
         icon_dir = join_paths(datadir, 'icons', 'hicolor', size, 'apps')
-        install_data('etc/mpv-icon-8bit-' + size + '.png', install_dir: icon_dir, rename: 'mpv.png')
+        install_data('etc/mpv-icon-8bit-' + size + '.png', install_tag: 'xdg',
+                     install_dir: icon_dir, rename: 'mpv.png')
     endforeach
 
     hicolor_dir = join_paths(datadir, 'icons', 'hicolor')
-    install_data('etc/mpv-gradient.svg', install_dir: join_paths(hicolor_dir, 'scalable', 'apps'),
-                 rename: 'mpv.svg')
-    install_data('etc/mpv-symbolic.svg', install_dir: join_paths(hicolor_dir, 'symbolic', 'apps'))
+    install_data('etc/mpv-gradient.svg', install_tag: 'xdg',
+                 install_dir: join_paths(hicolor_dir, 'scalable', 'apps'), rename: 'mpv.svg')
+    install_data('etc/mpv-symbolic.svg', install_tag: 'xdg',
+                 install_dir: join_paths(hicolor_dir, 'symbolic', 'apps'))
 
     mpv = executable('mpv', main_fn_source, objects: libmpv.extract_all_objects(recursive: true), dependencies: dependencies,
                      win_subsystem: get_option('win32-subsystem'), install: true)
@@ -1843,7 +1879,7 @@ if get_option('cplayer')
     if win32
         if get_option('win32-subsystem') != 'console'
             wrapper_sources = 'osdep/win32-console-wrapper.c'
-            executable('mpv', wrapper_sources, c_args: ['-municode', '-fno-asynchronous-unwind-tables', '-fno-stack-protector'],
+            executable('mpv', wrapper_sources, c_args: ['-municode', '-fno-asynchronous-unwind-tables', '-fno-stack-protector', '-Os'],
                        link_args: ['-municode', '-nostartfiles', '-nodefaultlibs'],
                        override_options: ['b_sanitize=none'],
                        name_suffix: 'com', install: true)
@@ -1874,10 +1910,12 @@ if get_option('cplayer')
                 output: 'mpv.desktop',
                 command: [mpv_desktop, mpv_desktop_path, '@INPUT@', '@OUTPUT@'],
                 install: true,
+                install_tag: 'xdg',
                 install_dir: join_paths(datadir, 'applications'),
             )
         else
-            install_data('etc/mpv.desktop', install_dir: join_paths(datadir, 'applications'))
+            install_data('etc/mpv.desktop', install_tag: 'xdg',
+                         install_dir: join_paths(datadir, 'applications'))
         endif
     endif
 endif
@@ -1895,6 +1933,7 @@ if features['sdl2-audio'] or features['sdl2-gamepad'] or features['sdl2-video']
 endif
 
 summary({'cocoa': features['cocoa'] and features['swift'],
+         'curl': features['libcurl'],
          'd3d11': features['d3d11'],
          'drm': features['drm'],
          'javascript': features['javascript'],
