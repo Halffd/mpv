@@ -2572,6 +2572,12 @@ Subtitles
     Specify the position of secondary subtitles on the screen. This is similar
     to ``--sub-pos`` but for secondary subtitles.
 
+``--sub-bottom-stacking=<yes|no>``
+    Stack secondary subtitles with primary subtitles at the bottom of the
+    screen instead of the top of the screen. When enabled, both primary and
+    secondary subtitles will appear near the bottom of the screen, with
+    secondary positioned above the primary subtitle.
+
 ``--sub-speed=<0.1-10.0>``
     Multiply the subtitle event timestamps with the given value. Can be used
     to fix the playback speed for frame-based subtitle formats. Affects text

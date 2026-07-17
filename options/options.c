@@ -346,6 +346,7 @@ const struct m_sub_options mp_subtitle_sub_opts = {
         {"sub-ass-force-style", OPT_REPLACED("sub-ass-style-overrides")},
         {"sub-lavc-o", OPT_KEYVALUELIST(sub_avopts), .flags = UPDATE_SUB_HARD},
         {"sub-glyph-limit", OPT_INT(sub_glyph_limit)},
+        {"sub-bottom-stacking", OPT_BOOL(sub_bottom_stacking)},
         {"sub-bitmap-max-size", OPT_INT(sub_bitmap_max_size)},
         {0}
     },
@@ -366,6 +367,7 @@ const struct m_sub_options mp_subtitle_sub_opts = {
         .ass_video_aspect = 0,
         .sub_shaper = 1,
         .use_embedded_fonts = true,
+        .sub_bottom_stacking = false,
     },
     .change_flags = UPDATE_OSD,
 };

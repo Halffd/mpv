@@ -550,7 +550,19 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
         set_use_margins = opts->ass_use_margins;
     }
     if (converted || shared_opts->ass_style_override[sd->order]) {
-        set_sub_pos = 100.0f - shared_opts->sub_pos[sd->order];
+        // When stacking is enabled, position both subtitles in the bottom area
+        // The fine-tuning based on actual rendered heights happens in osd.c
+        if (opts->sub_bottom_stacking) {
+            // For stacking, position primary at bottom, secondary slightly above
+            // to avoid initial overlap before osd.c fine-tuning
+            if (sd->order == 0) {
+                set_sub_pos = 0.0f; // Primary at bottom (bottom of screen)
+            } else { // sd->order == 1
+                set_sub_pos = 15.0f; // Secondary slightly above primary initially
+            }
+        } else {
+            set_sub_pos = 100.0f - shared_opts->sub_pos[sd->order];
+        }
         set_line_spacing = opts->sub_line_spacing;
         set_hinting = opts->sub_hinting;
     }
