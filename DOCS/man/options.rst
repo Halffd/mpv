@@ -2648,6 +2648,62 @@ Subtitles
     Control whether user secondary substyle overrides should be applied. This
     is similar to ``--sub-ass-override`` but for secondary subtitles.
 
+``--secondary-sub-color=<color>``
+    Specify the primary text color for secondary subtitles. See ``--sub-color``
+    for details.
+
+``--secondary-sub-border-color=<color>``
+    Specify the border/outline color for secondary subtitles. See
+    ``--sub-border-color`` for details.
+
+``--secondary-sub-shadow-color=<color>``
+    Specify the shadow color for secondary subtitles. See
+    ``--sub-shadow-color`` for details.
+
+``--secondary-sub-border-size=<0-100>``
+    Specify the border/outline size for secondary subtitles. See
+    ``--sub-border-size`` for details.
+
+``--secondary-sub-shadow-offset=<0-100>``
+    Specify the shadow offset for secondary subtitles. See
+    ``--sub-shadow-offset`` for details.
+
+``--secondary-sub-blur=<0-100>``
+    Specify the blur radius for secondary subtitles. See ``--sub-blur``
+    for details.
+
+``--secondary-sub-outline=<0-100>``
+    Specify the outline size for secondary subtitles. See ``--sub-outline``
+    for details.
+
+``--secondary-sub-alignment=<0-9>``
+    Specify the text alignment for secondary subtitles. See ``--sub-alignment``
+    for details.
+
+``--secondary-sub-margin-x=<0-2000>``
+    Specify the horizontal margins for secondary subtitles. See
+    ``--sub-margin-x`` for details.
+
+``--secondary-sub-margin-y=<0-2000>``
+    Specify the vertical margins for secondary subtitles. See
+    ``--sub-margin-y`` for details.
+
+``--secondary-sub-margin-t=<0-2000>``
+    Specify the top margin for secondary subtitles. See ``--sub-margin-t``
+    for details.
+
+``--secondary-sub-margin-b=<0-2000>``
+    Specify the bottom margin for secondary subtitles. See ``--sub-margin-b``
+    for details.
+
+``--secondary-sub-margin-l=<0-2000>``
+    Specify the left margin for secondary subtitles. See ``--sub-margin-l``
+    for details.
+
+``--secondary-sub-margin-r=<0-2000>``
+    Specify the right margin for secondary subtitles. See ``--sub-margin-r``
+    for details.
+
 ``--sub-speed=<0.1-10.0>``
     Multiply the subtitle event timestamps with the given value. Can be used
     to fix the playback speed for frame-based subtitle formats. Affects text

@@ -159,6 +159,20 @@ struct mp_subtitle_shared_opts {
     float sub_font_size[2];
     bool sub_visibility[2];
     int ass_style_override[2];
+    struct m_color sub_color[2];
+    struct m_color sub_border_color[2];
+    struct m_color sub_shadow_color[2];
+    float sub_border_size[2];
+    float sub_shadow_offset[2];
+    float sub_blur[2];
+    float sub_outline[2];
+    int sub_alignment[2];
+    int sub_margin_x[2];
+    int sub_margin_y[2];
+    int sub_margin_t[2];
+    int sub_margin_b[2];
+    int sub_margin_l[2];
+    int sub_margin_r[2];
 };
 
 struct mp_osd_render_opts {

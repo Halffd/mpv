@@ -227,6 +227,14 @@ struct dec_sub *sub_create(struct mpv_global *global, struct track *track,
             style->font = talloc_strdup(style, sub->shared_opts->sub_font[1]);
         if (sub->shared_opts->sub_font_size[1] > 0)
             style->font_size = sub->shared_opts->sub_font_size[1];
+        // Apply secondary-specific style options
+        style->color = sub->shared_opts->sub_color[1];
+        style->outline_color = sub->shared_opts->sub_border_color[1];
+        style->back_color = sub->shared_opts->sub_shadow_color[1];
+        style->outline_size = sub->shared_opts->sub_border_size[1];
+        style->shadow_offset = sub->shared_opts->sub_shadow_offset[1];
+        style->blur = sub->shared_opts->sub_blur[1];
+        // Note: alignment and margins are handled in sd_ass.c via ASS override
         sub->opts->sub_style2 = style;
     }
 

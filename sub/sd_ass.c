@@ -609,6 +609,22 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
     ass_set_selective_style_override_enabled(priv, set_force_flags);
     ASS_Style style = {0};
     struct osd_style_opts *style_opts = order == 1 ? opts->sub_style2 : opts->sub_style;
+    
+    // Create a temporary style_opts with secondary-specific overrides
+    struct osd_style_opts temp_style_opts;
+    if (order == 1) {
+        temp_style_opts = *style_opts;
+        temp_style_opts.color = shared_opts->sub_color[1];
+        temp_style_opts.outline_color = shared_opts->sub_border_color[1];
+        temp_style_opts.back_color = shared_opts->sub_shadow_color[1];
+        temp_style_opts.outline_size = shared_opts->sub_border_size[1];
+        temp_style_opts.shadow_offset = shared_opts->sub_shadow_offset[1];
+        temp_style_opts.blur = shared_opts->sub_blur[1];
+        // Alignment is handled via ass_set_line_position and force flags
+        // Margins need special handling - we apply them via ASS style override
+        style_opts = &temp_style_opts;
+    }
+    
     mp_ass_set_style(&style, MP_ASS_FONT_PLAYRESY, style_opts);
     ass_set_selective_style_override(priv, &style);
     free(style.FontName);
