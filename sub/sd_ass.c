@@ -620,8 +620,12 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
         temp_style_opts.outline_size = shared_opts->sub_border_size[1];
         temp_style_opts.shadow_offset = shared_opts->sub_shadow_offset[1];
         temp_style_opts.blur = shared_opts->sub_blur[1];
-        // Alignment is handled via ass_set_line_position and force flags
-        // Margins need special handling - we apply them via ASS style override
+        // Apply secondary-specific alignment and margins
+        temp_style_opts.align_x = (shared_opts->sub_alignment[1] - 1) % 3 - 1;
+        temp_style_opts.align_y = (shared_opts->sub_alignment[1] - 1) / 3 - 1;
+        temp_style_opts.margin_x = shared_opts->sub_margin_x[1];
+        temp_style_opts.margin_y = shared_opts->sub_margin_y[1];
+        // Note: margin_t/b/l/r would need additional osd_style_opts fields
         style_opts = &temp_style_opts;
     }
     
