@@ -133,7 +133,8 @@ static void mp_ass_add_default_styles(struct sd *sd, ASS_Track *track, struct mp
         track->default_style = sid;
         ASS_Style *style = track->styles + sid;
         style->Name = strdup("Default");
-        mp_ass_set_style(style, track->PlayResY, opts->sub_style);
+        struct osd_style_opts *style_opts = sd->order == 1 ? opts->sub_style2 : opts->sub_style;
+        mp_ass_set_style(style, track->PlayResY, style_opts);
     }
 
     if (shared_opts->ass_style_override[sd->order])
@@ -240,7 +241,8 @@ static void enable_output(struct sd *sd, bool enable)
     } else {
         ctx->ass_renderer = ass_renderer_init(ctx->ass_library);
 
-        mp_ass_configure_fonts(ctx->ass_renderer, sd->opts->sub_style,
+        struct osd_style_opts *style = sd->order == 1 ? sd->opts->sub_style2 : sd->opts->sub_style;
+        mp_ass_configure_fonts(ctx->ass_renderer, style,
                                sd->global, sd->log);
     }
 }
@@ -251,7 +253,8 @@ static void assobjects_init(struct sd *sd)
     struct mp_subtitle_opts *opts = sd->opts;
     struct mp_subtitle_shared_opts *shared_opts = sd->shared_opts;
 
-    ctx->ass_library = mp_ass_init(sd->global, sd->opts->sub_style, sd->log);
+    struct osd_style_opts *style = sd->order == 1 ? opts->sub_style2 : opts->sub_style;
+    ctx->ass_library = mp_ass_init(sd->global, style, sd->log);
     ass_set_extract_fonts(ctx->ass_library, opts->use_embedded_fonts);
 
     add_subtitle_fonts(sd);
@@ -527,6 +530,7 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
     struct mp_subtitle_shared_opts *shared_opts = sd->shared_opts;
     struct sd_ass_priv *ctx = sd->priv;
     ASS_Renderer *priv = ctx->ass_renderer;
+    int order = sd->order;
 
     ass_set_frame_size(priv, dim->w, dim->h);
     ass_set_margins(priv, dim->mt, dim->mb, dim->ml, dim->mr);
@@ -541,7 +545,7 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
     bool total_override = false;
 
     // With forced overrides, apply the --sub-* specific options
-    if (converted || shared_opts->ass_style_override[sd->order] == ASS_STYLE_OVERRIDE_FORCE) {
+    if (converted || shared_opts->ass_style_override[order] == ASS_STYLE_OVERRIDE_FORCE) {
         set_scale_with_window = opts->sub_scale_with_window;
         set_use_margins = opts->sub_use_margins;
         set_scale_by_window = opts->sub_scale_by_window;
@@ -550,25 +554,25 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
         set_scale_with_window = opts->ass_scale_with_window;
         set_use_margins = opts->ass_use_margins;
     }
-    if (converted || shared_opts->ass_style_override[sd->order]) {
+    if (converted || shared_opts->ass_style_override[order]) {
         // When stacking is enabled, position both subtitles in the bottom area
         // The fine-tuning based on actual rendered heights happens in osd.c
-        if (opts->sub_bottom_stacking) {
+        if (shared_opts->sub_bottom_stacking[order]) {
             // For stacking, position primary at bottom, secondary slightly above
             // to avoid initial overlap before osd.c fine-tuning
-            if (sd->order == 0) {
+            if (order == 0) {
                 set_sub_pos = 0.0f; // Primary at bottom (bottom of screen)
-            } else { // sd->order == 1
+            } else { // order == 1
                 set_sub_pos = 15.0f; // Secondary slightly above primary initially
             }
         } else {
-            set_sub_pos = 100.0f - shared_opts->sub_pos[sd->order];
+            set_sub_pos = 100.0f - shared_opts->sub_pos[order];
         }
-        set_line_spacing = opts->sub_line_spacing;
-        set_hinting = opts->sub_hinting;
+        set_line_spacing = shared_opts->sub_line_spacing[order];
+        set_hinting = shared_opts->sub_hinting[order];
     }
-    if (total_override || shared_opts->ass_style_override[sd->order] == ASS_STYLE_OVERRIDE_SCALE) {
-        set_font_scale = shared_opts->sub_scale[sd->order];
+    if (total_override || shared_opts->ass_style_override[order] == ASS_STYLE_OVERRIDE_SCALE) {
+        set_font_scale = shared_opts->sub_scale[order];
     }
     if (set_scale_with_window) {
         set_font_scale *= dim->h / MPMAX(get_libass_scale_height(dim, set_use_margins), 1);
@@ -580,36 +584,37 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
     }
     ass_set_use_margins(priv, set_use_margins);
     ass_set_line_position(priv, set_sub_pos);
-    ass_set_shaper(priv, opts->sub_shaper);
+    ass_set_shaper(priv, shared_opts->sub_shaper[order]);
     int set_force_flags = 0;
     if (total_override) {
         set_force_flags |= ASS_OVERRIDE_BIT_FONT_NAME
                             | ASS_OVERRIDE_BIT_FONT_SIZE_FIELDS
                             | ASS_OVERRIDE_BIT_COLORS
                             | ASS_OVERRIDE_BIT_BORDER;
-        if (!opts->sub_scale_signs)
+        if (!shared_opts->sub_scale_signs[order])
             set_force_flags |= ASS_OVERRIDE_BIT_SELECTIVE_FONT_SCALE;
 #if LIBASS_VERSION >= 0x01703020
         set_force_flags |= ASS_OVERRIDE_BIT_BLUR;
 #endif
     }
-    if (shared_opts->ass_style_override[sd->order] == ASS_STYLE_OVERRIDE_SCALE &&
-        !opts->sub_scale_signs)
+    if (shared_opts->ass_style_override[order] == ASS_STYLE_OVERRIDE_SCALE &&
+        !shared_opts->sub_scale_signs[order])
         set_force_flags |= ASS_OVERRIDE_BIT_SELECTIVE_FONT_SCALE;
     if (converted)
         set_force_flags |= ASS_OVERRIDE_BIT_ALIGNMENT;
 #if LIBASS_VERSION >= 0x01306000
-    if ((converted || shared_opts->ass_style_override[sd->order]) && opts->ass_justify)
+    if ((converted || shared_opts->ass_style_override[order]) && opts->ass_justify)
         set_force_flags |= ASS_OVERRIDE_BIT_JUSTIFY;
 #endif
     ass_set_selective_style_override_enabled(priv, set_force_flags);
     ASS_Style style = {0};
-    mp_ass_set_style(&style, MP_ASS_FONT_PLAYRESY, opts->sub_style);
+    struct osd_style_opts *style_opts = order == 1 ? opts->sub_style2 : opts->sub_style;
+    mp_ass_set_style(&style, MP_ASS_FONT_PLAYRESY, style_opts);
     ass_set_selective_style_override(priv, &style);
     free(style.FontName);
     if (converted && track->default_style < track->n_styles) {
         mp_ass_set_style(track->styles + track->default_style,
-                         track->PlayResY, opts->sub_style);
+                         track->PlayResY, style_opts);
     }
     ass_set_font_scale(priv, set_font_scale);
     ass_set_hinting(priv, set_hinting);
@@ -617,7 +622,7 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
 #if LIBASS_VERSION >= 0x01600010
     if (converted) {
         ass_track_set_feature(track, ASS_FEATURE_WRAP_UNICODE, 1);
-        if (!opts->sub_vsfilter_bidi_compat) {
+        if (!shared_opts->sub_vsfilter_bidi_compat[order]) {
             for (int n = 0; n < track->n_styles; n++) {
                 track->styles[n].Encoding = -1;
             }

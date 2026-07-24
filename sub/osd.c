@@ -462,23 +462,26 @@ struct sub_bitmap_list *osd_render(struct osd_state *osd, struct mp_osd_res res,
             int total_required_height = primary_height + secondary_height + margin;
             int bottom_y = list->h - 10; // Leave some margin from actual bottom
 
+            int primary_adjustment = 0;
+            int secondary_adjustment = 0;
+
             // If they can't both fit at the bottom, position them starting from the top
             if (total_required_height > bottom_y) {
                 // Position primary subtitle at top
                 int new_primary_y = 10; // Start from top with margin
-                int primary_adjustment = new_primary_y - primary_min_y;
+                primary_adjustment = new_primary_y - primary_min_y;
 
                 // Position secondary subtitle below the primary
                 int new_secondary_y = new_primary_y + primary_height + margin;
-                int secondary_adjustment = new_secondary_y - secondary_min_y;
+                secondary_adjustment = new_secondary_y - secondary_min_y;
             } else {
                 // Position primary subtitle near the bottom
                 int new_primary_y = bottom_y - primary_height;
-                int primary_adjustment = new_primary_y - primary_min_y;
+                primary_adjustment = new_primary_y - primary_min_y;
 
                 // Position secondary subtitle above the primary
                 int new_secondary_y = new_primary_y - secondary_height - margin;
-                int secondary_adjustment = new_secondary_y - secondary_min_y;
+                secondary_adjustment = new_secondary_y - secondary_min_y;
             }
 
             // Apply adjustments to all subtitle parts

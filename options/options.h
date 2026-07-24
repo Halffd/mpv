@@ -110,6 +110,7 @@ struct mp_subtitle_opts {
     bool sub_scale_with_window;
     bool ass_scale_with_window;
     struct osd_style_opts *sub_style;
+    struct osd_style_opts *sub_style2;
     bool sub_scale_signs;
     float sub_gauss;
     bool sub_gray;
@@ -142,6 +143,20 @@ struct mp_subtitle_shared_opts {
     double sub_delay[2];
     float sub_pos[2];
     float sub_scale[2];
+    float sub_line_spacing[2];
+    int sub_hinting[2];
+    int sub_shaper[2];
+    bool sub_scale_signs[2];
+    bool sub_bottom_stacking[2];
+    bool ass_use_margins[2];
+    bool sub_use_margins[2];
+    int ass_vsfilter_color_compat[2];
+    bool sub_vsfilter_bidi_compat[2];
+    bool ass_justify[2];
+    int sub_glyph_limit[2];
+    int sub_bitmap_max_size[2];
+    char *sub_font[2];
+    float sub_font_size[2];
     bool sub_visibility[2];
     int ass_style_override[2];
 };
@@ -158,6 +173,7 @@ struct mp_osd_render_opts {
     int osd_glyph_limit;
     int osd_bitmap_max_size;
     int osd_shaper;
+    bool sub_bottom_stacking;
 };
 
 struct mp_bluray_opts {

@@ -217,6 +217,19 @@ struct dec_sub *sub_create(struct mpv_global *global, struct track *track,
     };
     sub->opts = sub->opts_cache->opts;
     sub->shared_opts = sub->shared_opts_cache->opts;
+
+    // Create secondary subtitle style for order == 1
+    if (order == 1) {
+        struct osd_style_opts *style = talloc_zero(sub, struct osd_style_opts);
+        *style = *sub->opts->sub_style; // Copy primary style as base
+        // Override with secondary-specific font options
+        if (sub->shared_opts->sub_font[1])
+            style->font = talloc_strdup(style, sub->shared_opts->sub_font[1]);
+        if (sub->shared_opts->sub_font_size[1] > 0)
+            style->font_size = sub->shared_opts->sub_font_size[1];
+        sub->opts->sub_style2 = style;
+    }
+
     mp_mutex_init(&sub->lock);
 
     sub->sd = init_decoder(sub);

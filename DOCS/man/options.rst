@@ -2583,11 +2583,70 @@ Subtitles
     Specify the position of secondary subtitles on the screen. This is similar
     to ``--sub-pos`` but for secondary subtitles.
 
-``--sub-bottom-stacking=<yes|no>``
+``--secondary-sub-font=<name>``
+    Specify font to use for secondary subtitles. See ``--sub-font`` for details.
+
+``--secondary-sub-font-size=<size>``
+    Specify the font size for secondary subtitles. See ``--sub-font-size`` for details.
+
+``--secondary-sub-scale=<0-100>``
+    Factor for the secondary subtitle font size. This is similar to
+    ``--sub-scale`` but for secondary subtitles (default: 1).
+
+``--secondary-sub-scale-signs=<yes|no>``
+    When set to yes, also apply ``--secondary-sub-scale`` to typesetting
+    (or "signs"). When this is set to no, ``--secondary-sub-scale`` is only
+    applied to dialogue. The distinction between dialogue and typesetting is
+    done on a best effort basis and is not infallible (default: no).
+
+``--secondary-sub-line-spacing=<value>``
+    Set line spacing value for secondary subtitles. See ``--sub-line-spacing``
+    for details.
+
+``--secondary-sub-hinting=<none|light|normal|native>``
+    Set font hinting type for secondary subtitles. See ``--sub-hinting`` for details.
+
+``--secondary-sub-shaper=<simple|complex>``
+    Set the text layout engine used by libass for secondary subtitles.
+    See ``--sub-shaper`` for details.
+
+``--secondary-sub-glyph-limit=<value>``
+    Set the maximum number of cached glyphs in libass cache for the secondary
+    subtitle track. See ``--sub-glyph-limit`` for details.
+
+``--secondary-sub-bitmap-max-size=<value>``
+    Set the maximum bitmap cache size in libass cache for the secondary subtitle
+    track. See ``--sub-bitmap-max-size`` for details.
+
+``--secondary-sub-bottom-stacking=<yes|no>``
     Stack secondary subtitles with primary subtitles at the bottom of the
     screen instead of the top of the screen. When enabled, both primary and
     secondary subtitles will appear near the bottom of the screen, with
     secondary positioned above the primary subtitle.
+
+``--secondary-sub-ass-force-margins=<yes|no>``
+    Control whether user secondary substyle overrides should be applied.
+    This is similar to ``--sub-ass-force-margins`` but for secondary subtitles.
+
+``--secondary-sub-use-margins=<yes|no>``
+    Control whether user secondary substyle overrides should be applied.
+    This is similar to ``--sub-use-margins`` but for secondary subtitles.
+
+``--secondary-sub-ass-vsfilter-color-compat=<no|basic|full|force-601>``
+    Control vsfilter color compatibility for secondary subtitles.
+    See ``--sub-ass-vsfilter-color-compat`` for details.
+
+``--secondary-sub-vsfilter-bidi-compat=<yes|no>``
+    Control vsfilter bidi compatibility for secondary subtitles.
+    See ``--sub-vsfilter-bidi-compat`` for details.
+
+``--secondary-sub-ass-justify=<yes|no>``
+    Control justification for secondary subtitles.
+    See ``--sub-ass-justify`` for details.
+
+``--secondary-sub-ass-override=<no|yes|scale|force|strip>``
+    Control whether user secondary substyle overrides should be applied. This
+    is similar to ``--sub-ass-override`` but for secondary subtitles.
 
 ``--sub-speed=<0.1-10.0>``
     Multiply the subtitle event timestamps with the given value. Can be used
