@@ -87,6 +87,8 @@ const struct m_sub_options mp_sub_filter_opts = {
         {"furigana-args", OPT_STRINGLIST(furigana_args)},
         {"furigana-mode", OPT_CHOICE(furigana_mode,
             {"furigana", 0}, {"pinyin", 1})},
+        {"furigana-method", OPT_CHOICE(furigana_method,
+            {"ruby", 0}, {"brackets", 1})},
         {"furigana-lang", OPT_STRING(furigana_lang)},
         {0}
     },
@@ -100,6 +102,7 @@ const struct m_sub_options mp_sub_filter_opts = {
         },
         .rf_enable = true,
         .furigana_mode = 0,
+        .furigana_method = 0,
     },
     .change_flags = UPDATE_SUB_FILT,
 };

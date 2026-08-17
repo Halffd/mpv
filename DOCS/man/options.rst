@@ -3402,6 +3402,30 @@ Subtitles
     has no effect. It's meant to easily disable or enable filtering
     temporarily.
 
+``--furigana=<yes|no>``
+    Enable furigana/pinyin filter for subtitle text analysis (default: no).
+    Requires ``--furigana-command`` to be set.
+
+``--furigana-command=<command>``
+    External command to run for text analysis. The subtitle text is sent via
+    stdin, and the reading/pronunciation is read from stdout.
+
+``--furigana-args=<args>``
+    Arguments for the external command (string list).
+
+``--furigana-mode=<furigana|pinyin>``
+    Select mode (default: furigana). ``furigana`` for Japanese furigana,
+    ``pinyin`` for Chinese pinyin.
+
+``--furigana-method=<ruby|brackets>``
+    Select output method (default: ruby).
+    ``ruby`` - Use ASS \\ruby tags for inline ruby annotations (requires ASS).
+    ``brackets`` - Put reading in brackets after each character (works with
+    SRT and plain text subtitles). Example: ``漢字(かんじ)``.
+
+``--furigana-lang=<lang>``
+    Language hint for the analyzer (e.g., ``ja`` for Japanese, ``zh`` for Chinese).
+
 ``--sub-create-cc-track=<yes|no>``
     For every video stream, create a closed captions track (default: no). The
     only purpose is to make the track available for selection at the start of

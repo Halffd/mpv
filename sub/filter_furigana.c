@@ -34,6 +34,7 @@ struct furigana_priv {
     int offset;
     bool use_pinyin;
     bool use_furigana;
+    int method; // 0 = ruby (ASS), 1 = brackets (inline)
     char *lang_hint;
 };
 
@@ -109,19 +110,12 @@ static char *run_text_analysis(struct furigana_priv *priv, const char *text)
     return output;
 }
 
+// Method 0: ASS ruby tags
 static char *add_furigana_ass(struct furigana_priv *priv, const char *text, const char *reading)
 {
-    // Convert text with reading to ASS ruby format
-    // Format: {\r<ruby><rb>text</rb><rt>reading</rt></ruby>}
-    // For ASS, we use inline formatting: text{\r\pos(...)reading} or {\t} tags
-    // Best approach: use ASS \ruby tag (requires libass 0.17+)
-    // \ruby{<rb>base</rb><rt>ruby</rt>}
-
     if (!reading || !reading[0])
         return talloc_strdup(priv, text);
 
-    // Simple approach: wrap each character with ruby annotation
-    // This is a simplified version - real implementation would need proper alignment
     char *result = talloc_strdup(priv, "");
     const char *t = text;
     const char *r = reading;
@@ -151,7 +145,6 @@ static char *add_furigana_ass(struct furigana_priv *priv, const char *text, cons
         r += r_bytes;
     }
 
-    // Append remaining text
     if (*t) {
         result = talloc_asprintf_append(result, "%s", t);
     }
@@ -164,8 +157,6 @@ static char *add_pinyin_ass(struct furigana_priv *priv, const char *text, const 
     if (!pinyin || !pinyin[0])
         return talloc_strdup(priv, text);
 
-    // Add pinyin as ruby text above characters
-    // Format: {\ruby{<rb>char</rb><rt>pinyin</rt>}}
     char *result = talloc_strdup(priv, "");
     const char *t = text;
     const char *p = pinyin;
@@ -180,7 +171,6 @@ static char *add_pinyin_ass(struct furigana_priv *priv, const char *text, const 
 
         char *base = talloc_strndup(priv, t, t_bytes);
 
-        // Extract pinyin for this character (space-separated)
         const char *p_end = p;
         while (*p_end && *p_end != ' ') p_end++;
         char *ruby = talloc_strndup(priv, p, p_end - p);
@@ -196,17 +186,102 @@ static char *add_pinyin_ass(struct furigana_priv *priv, const char *text, const 
     return result;
 }
 
+// Method 1: Inline brackets (works for SRT and plain text)
+// Format: 漢字(かんじ) or 汉字(pinyin)
+static char *add_furigana_brackets(struct furigana_priv *priv, const char *text, const char *reading)
+{
+    if (!reading || !reading[0])
+        return talloc_strdup(priv, text);
+
+    char *result = talloc_strdup(priv, "");
+    const char *t = text;
+    const char *r = reading;
+
+    while (*t && *r) {
+        int t_bytes = 1;
+        if ((*t & 0x80)) {
+            if ((*t & 0xE0) == 0xC0) t_bytes = 2;
+            else if ((*t & 0xF0) == 0xE0) t_bytes = 3;
+            else if ((*t & 0xF8) == 0xF0) t_bytes = 4;
+        }
+
+        int r_bytes = 1;
+        if ((*r & 0x80)) {
+            if ((*r & 0xE0) == 0xC0) r_bytes = 2;
+            else if ((*r & 0xF0) == 0xE0) r_bytes = 3;
+            else if ((*r & 0xF8) == 0xF0) r_bytes = 4;
+        }
+
+        char *base = talloc_strndup(priv, t, t_bytes);
+        char *ruby = talloc_strndup(priv, r, r_bytes);
+
+        char *bracketed = talloc_asprintf(priv, "%s(%s)", base, ruby);
+        result = talloc_asprintf_append(result, "%s", bracketed);
+
+        t += t_bytes;
+        r += r_bytes;
+    }
+
+    if (*t) {
+        result = talloc_asprintf_append(result, "%s", t);
+    }
+
+    return result;
+}
+
+static char *add_pinyin_brackets(struct furigana_priv *priv, const char *text, const char *pinyin)
+{
+    if (!pinyin || !pinyin[0])
+        return talloc_strdup(priv, text);
+
+    char *result = talloc_strdup(priv, "");
+    const char *t = text;
+    const char *p = pinyin;
+
+    while (*t) {
+        int t_bytes = 1;
+        if ((*t & 0x80)) {
+            if ((*t & 0xE0) == 0xC0) t_bytes = 2;
+            else if ((*t & 0xF0) == 0xE0) t_bytes = 3;
+            else if ((*t & 0xF8) == 0xF0) t_bytes = 4;
+        }
+
+        char *base = talloc_strndup(priv, t, t_bytes);
+
+        const char *p_end = p;
+        while (*p_end && *p_end != ' ') p_end++;
+        char *ruby = talloc_strndup(priv, p, p_end - p);
+
+        char *bracketed = talloc_asprintf(priv, "%s(%s)", base, ruby);
+        result = talloc_asprintf_append(result, "%s", bracketed);
+
+        t += t_bytes;
+        if (*p_end == ' ') p_end++;
+        p = p_end;
+    }
+
+    return result;
+}
+
 static struct demux_packet *furigana_filter(struct sd_filter *ft,
                                             struct demux_packet *pkt)
 {
     struct furigana_priv *priv = ft->priv;
 
-    if (strcmp(ft->codec, "ass") != 0)
-        return pkt;
+    // For ASS, we modify the text field in the event
+    // For other formats (SRT, etc.), we modify the whole packet buffer
+    bool is_ass = strcmp(ft->codec, "ass") == 0;
 
-    bstr text = sd_ass_pkt_text(ft, pkt, priv->offset);
-    if (!text.start)
-        return pkt;
+    bstr text;
+    if (is_ass) {
+        text = sd_ass_pkt_text(ft, pkt, priv->offset);
+        if (!text.start)
+            return pkt;
+    } else {
+        // For non-ASS, the whole packet is the text
+        text.start = pkt->buffer;
+        text.len = strlen(pkt->buffer);
+    }
 
     // Convert to plaintext for analysis
     char *plaintext = talloc_strndup(ft, text.start, text.len);
@@ -223,13 +298,22 @@ static struct demux_packet *furigana_filter(struct sd_filter *ft,
     if (!analysis)
         return pkt;
 
-    // Parse analysis output (format: original|reading per line or JSON)
-    // For simplicity, assume analysis returns the reading for the whole text
+    // Generate result text based on mode and method
     char *result_text = NULL;
-    if (priv->use_furigana) {
-        result_text = add_furigana_ass(priv, plain.start, analysis);
-    } else if (priv->use_pinyin) {
-        result_text = add_pinyin_ass(priv, plain.start, analysis);
+    if (priv->method == 0) {
+        // ASS ruby tags
+        if (priv->use_furigana) {
+            result_text = add_furigana_ass(priv, plain.start, analysis);
+        } else if (priv->use_pinyin) {
+            result_text = add_pinyin_ass(priv, plain.start, analysis);
+        }
+    } else {
+        // Inline brackets
+        if (priv->use_furigana) {
+            result_text = add_furigana_brackets(priv, plain.start, analysis);
+        } else if (priv->use_pinyin) {
+            result_text = add_pinyin_brackets(priv, plain.start, analysis);
+        }
     }
 
     talloc_free(analysis);
@@ -237,41 +321,44 @@ static struct demux_packet *furigana_filter(struct sd_filter *ft,
     if (!result_text)
         return pkt;
 
-    // Create new packet with modified text
-    // We need to reconstruct the ASS event with new text
-    int offset = sd_ass_fmt_offset(ft->event_format);
-    if (offset < 0)
-        return pkt;
+    struct demux_packet *new_pkt = NULL;
 
-    // Find the text field start
-    char *event = talloc_strdup(ft, pkt->buffer);
-    char *field_start = event;
-    for (int i = 0; i < offset; i++) {
-        field_start = strchr(field_start, ',');
-        if (!field_start) {
-            talloc_free(event);
+    if (is_ass) {
+        // Reconstruct ASS event with new text
+        int offset = sd_ass_fmt_offset(ft->event_format);
+        if (offset < 0)
             return pkt;
+
+        char *event = talloc_strdup(ft, pkt->buffer);
+        char *field_start = event;
+        for (int i = 0; i < offset; i++) {
+            field_start = strchr(field_start, ',');
+            if (!field_start) {
+                talloc_free(event);
+                return pkt;
+            }
+            field_start++;
         }
-        field_start++;
+
+        char *field_end = strchr(field_start, ',');
+        if (!field_end)
+            field_end = event + strlen(event);
+
+        size_t prefix_len = field_start - event;
+        size_t suffix_len = strlen(field_end);
+        char *new_event = talloc_size(ft, prefix_len + strlen(result_text) + suffix_len + 1);
+        memcpy(new_event, event, prefix_len);
+        memcpy(new_event + prefix_len, result_text, strlen(result_text));
+        memcpy(new_event + prefix_len + strlen(result_text), field_end, suffix_len + 1);
+
+        talloc_free(event);
+
+        new_pkt = new_demux_packet_from(ft->packet_pool, new_event, strlen(new_event) + 1);
+        talloc_free(new_event);
+    } else {
+        // For non-ASS (SRT, etc.), replace entire buffer
+        new_pkt = new_demux_packet_from(ft->packet_pool, result_text, strlen(result_text) + 1);
     }
-
-    // Find end of text field (next comma or end)
-    char *field_end = strchr(field_start, ',');
-    if (!field_end)
-        field_end = event + strlen(event);
-
-    // Replace text field
-    size_t prefix_len = field_start - event;
-    size_t suffix_len = strlen(field_end);
-    char *new_event = talloc_size(ft, prefix_len + strlen(result_text) + suffix_len + 1);
-    memcpy(new_event, event, prefix_len);
-    memcpy(new_event + prefix_len, result_text, strlen(result_text));
-    memcpy(new_event + prefix_len + strlen(result_text), field_end, suffix_len + 1);
-
-    talloc_free(event);
-
-    struct demux_packet *new_pkt = new_demux_packet_from(ft->packet_pool, new_event, strlen(new_event) + 1);
-    talloc_free(new_event);
 
     if (new_pkt) {
         new_pkt->pts = pkt->pts;
@@ -286,7 +373,9 @@ static bool furigana_init(struct sd_filter *ft)
 {
     struct mp_sub_filter_opts *opts = ft->opts;
 
-    if (strcmp(ft->codec, "ass") != 0)
+    // Support ASS and plain text formats
+    if (strcmp(ft->codec, "ass") != 0 && strcmp(ft->codec, "srt") != 0 &&
+        strcmp(ft->codec, "subrip") != 0 && strcmp(ft->codec, "text") != 0)
         return false;
 
     if (!opts->furigana_enable)
@@ -311,9 +400,10 @@ static bool furigana_init(struct sd_filter *ft)
     p->offset = sd_ass_fmt_offset(ft->event_format);
     p->use_furigana = opts->furigana_mode == 0;
     p->use_pinyin = opts->furigana_mode == 1;
+    p->method = opts->furigana_method;
     p->lang_hint = opts->furigana_lang ? talloc_strdup(p, opts->furigana_lang) : NULL;
 
-    if (p->offset < 0) {
+    if (p->offset < 0 && strcmp(ft->codec, "ass") == 0) {
         mp_err(ft->log, "Invalid ASS format\n");
         return false;
     }

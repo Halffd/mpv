@@ -78,6 +78,7 @@ struct mp_sub_filter_opts {
     char *furigana_command;
     char **furigana_args;
     int furigana_mode; // 0 = furigana, 1 = pinyin
+    int furigana_method; // 0 = ruby (ASS), 1 = brackets (inline)
     char *furigana_lang;
 };
 
