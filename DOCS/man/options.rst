@@ -2579,6 +2579,12 @@ Subtitles
 
         Using ``--sub-margin-y`` can achieve this in a better way.
 
+``--sub-bottom-stacking=<yes|no>``
+    Stack primary subtitles at the bottom of the screen instead of the top.
+    When enabled with ``--secondary-sub-bottom-stacking``, both primary and
+    secondary subtitles will appear near the bottom of the screen, with
+    secondary positioned above the primary subtitle.
+
 ``--secondary-sub-pos=<0-150>``
     Specify the position of secondary subtitles on the screen. This is similar
     to ``--sub-pos`` but for secondary subtitles.
