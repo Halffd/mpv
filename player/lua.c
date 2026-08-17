@@ -95,6 +95,12 @@ static const char * const builtin_lua_scripts[][2] = {
     {"@context_menu.lua",
 #   include "player/lua/context_menu.lua.inc"
     },
+    {"@whisper_subs.lua",
+#   include "player/lua/whisper_subs.lua.inc"
+    },
+    {"@whisper_subs_advanced.lua",
+#   include "player/lua/whisper_subs_advanced.lua.inc"
+    },
     {0}
 };
 
