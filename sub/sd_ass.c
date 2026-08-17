@@ -82,6 +82,12 @@ const struct m_sub_options mp_sub_filter_opts = {
         {"regex", OPT_STRINGLIST(rf_items)},
         {"jsre", OPT_STRINGLIST(jsre_items)},
         {"regex-warn", OPT_BOOL(rf_warn)},
+        {"furigana", OPT_BOOL(furigana_enable)},
+        {"furigana-command", OPT_STRING(furigana_command)},
+        {"furigana-args", OPT_STRINGLIST(furigana_args)},
+        {"furigana-mode", OPT_CHOICE(furigana_mode,
+            {"furigana", 0}, {"pinyin", 1})},
+        {"furigana-lang", OPT_STRING(furigana_lang)},
         {0}
     },
     .size = sizeof(OPT_BASE_STRUCT),
@@ -93,24 +99,13 @@ const struct m_sub_options mp_sub_filter_opts = {
             NULL
         },
         .rf_enable = true,
+        .furigana_mode = 0,
     },
     .change_flags = UPDATE_SUB_FILT,
 };
 
 static void mangle_colors(struct sd *sd, struct sub_bitmaps *parts);
 static void fill_plaintext(struct sd *sd, double pts);
-
-static const struct sd_filter_functions *const filters[] = {
-    // Note: list order defines filter order.
-    &sd_filter_sdh,
-#if HAVE_POSIX
-    &sd_filter_regex,
-#endif
-#if HAVE_JAVASCRIPT
-    &sd_filter_jsre,
-#endif
-    NULL,
-};
 
 // Add default styles, if the track does not have any styles yet.
 // Apply style overrides if the user provides any.
@@ -140,6 +135,21 @@ static void mp_ass_add_default_styles(struct sd *sd, ASS_Track *track, struct mp
     if (shared_opts->ass_style_override[sd->order])
         ass_process_force_style(track);
 }
+
+extern const struct sd_filter_functions sd_filter_furigana;
+
+static const struct sd_filter_functions *const filters[] = {
+    // Note: list order defines filter order.
+    &sd_filter_sdh,
+#if HAVE_POSIX
+    &sd_filter_regex,
+#endif
+#if HAVE_JAVASCRIPT
+    &sd_filter_jsre,
+#endif
+    &sd_filter_furigana,
+    NULL,
+};
 
 static const char *const font_mimetypes[] = {
     "application/x-truetype-font",

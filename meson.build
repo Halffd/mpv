@@ -208,6 +208,7 @@ sources = files(
     'sub/dec_sub.c',
     'sub/draw_bmp.c',
     'sub/filter_sdh.c',
+    'sub/filter_furigana.c',
     'sub/img_convert.c',
     'sub/lavc_conv.c',
     'sub/osd.c',

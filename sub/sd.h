@@ -74,6 +74,11 @@ struct mp_sub_filter_opts {
     char **rf_items;
     char **jsre_items;
     bool rf_warn;
+    bool furigana_enable;
+    char *furigana_command;
+    char **furigana_args;
+    int furigana_mode; // 0 = furigana, 1 = pinyin
+    char *furigana_lang;
 };
 
 struct sd_filter {
@@ -112,6 +117,7 @@ struct sd_filter_functions {
 extern const struct sd_filter_functions sd_filter_sdh;
 extern const struct sd_filter_functions sd_filter_regex;
 extern const struct sd_filter_functions sd_filter_jsre;
+extern const struct sd_filter_functions sd_filter_furigana;
 
 
 // convenience utils for filters with ass codec
