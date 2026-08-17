@@ -1026,6 +1026,9 @@ static const m_option_t mp_opts[] = {
     {"osd-playlist-entry", OPT_CHOICE(playlist_entry_name,
         {"title", 0}, {"filename", 1}, {"both", 2})},
 
+    {"playlist-inherit-options", OPT_CHOICE(playlist_inherit_options,
+        {"no", 0}, {"same-file", 1}, {"same-file-and-new", 2})},
+
     {"video-osd", OPT_BOOL(video_osd), .flags = UPDATE_OSD},
 
     {"idle", OPT_CHOICE(player_idle_mode,
@@ -1185,6 +1188,7 @@ static const struct MPOpts mp_default_opts = {
     .term_osd_bar_chars = "[-+-]",
     .consolecontrols = true,
     .playlist_pos = -1,
+    .playlist_inherit_options = 0,
     .play_frames = -1,
     .rebase_start_time = true,
     .keep_open_pause = true,
