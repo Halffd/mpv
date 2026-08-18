@@ -30,6 +30,30 @@ local opts = {
     show_progress = true,
 }
 
+-- Model cycle list
+local models = {"tiny", "base", "small", "medium", "large", "large-v2", "large-v3"}
+
+local function cycle_model(direction)
+    local current = opts.model
+    local idx = 1
+    for i, m in ipairs(models) do
+        if m == current then
+            idx = i
+            break
+        end
+    end
+    if direction > 0 then
+        idx = idx + 1
+        if idx > #models then idx = 1 end
+    else
+        idx = idx - 1
+        if idx < 1 then idx = #models end
+    end
+    opts.model = models[idx]
+    show_osd("Whisper model: " .. opts.model, 2)
+    msg.info("Whisper model changed to: " .. opts.model)
+end
+
 (require 'mp.options').read_options(opts, "whisper_subs")
 
 local transcribe_state = {
@@ -283,6 +307,14 @@ mp.add_key_binding("W", "whisper-transcribe-segment", function()
 end)
 
 mp.add_key_binding("ctrl+w", "whisper-cancel", cancel_transcription)
+
+mp.add_key_binding("M", "whisper-cycle-model-next", function()
+    cycle_model(1)
+end)
+
+mp.add_key_binding("Shift+M", "whisper-cycle-model-prev", function()
+    cycle_model(-1)
+end)
 
 -- Script message handler for external control
 mp.register_script_message("whisper-transcribe", function(segment)
