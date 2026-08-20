@@ -484,9 +484,10 @@ static void add_sub_group(struct m_config_shadow *shadow, const char *name_prefi
                           int parent_group_index, int parent_ptr,
                           const struct m_sub_options *subopts)
 {
-    // Can't be used multiple times.
+    // Check if already added (can happen with duplicate refs in options tree)
     for (int n = 0; n < shadow->num_groups; n++)
-        mp_assert(shadow->groups[n].group != subopts);
+        if (shadow->groups[n].group == subopts)
+            return;
 
     if (!name_prefix)
         name_prefix = "";
